@@ -7,11 +7,12 @@ import numpy as np
 
 # Library which performs performance bottlenecks, like moving large amounts
 # of data around in very specific ways that are hard to optimise with numpy.
-_lib_dir = "./rustbits/target/release/"
+_lib_dir = path.join(path.dirname(__file__), "rustbits", "target", "release")
 _lib_names = ["librustbits.so", "rustbits.dll"]
 
 try:
-    _lib_path = next(filter(path.exists, ( _lib_dir+f for f in _lib_names )))
+    _lib_paths = [ path.join(_lib_dir, name) for name in _lib_names ]
+    _lib_path = next(filter(path.exists, _lib_paths))
     _lib = CDLL(_lib_path)
 except StopIteration:
     raise RuntimeError("rustbits shared library not found")

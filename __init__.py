@@ -45,26 +45,6 @@ def make_template_grid(img_shape, n):
 
     return template
 
-# Pack every chunk of 8 binary-valued bytes into one byte, reducing the size
-# of the given array by a factor of 8.
-#
-#     imgs : ND array, shape (..., w/8), of bytes whose values are all 0 or 1
-#
-# Returns a new array of shape (..., w/8) where each byte contains a group of 8
-# input array values as its bits, starting from the LSB.
-def pack_bits(imgs):
-    if imgs.shape[-1]%8 != 0:
-        raise ValueError(f"image width {imgs.shape}[-1] must be divisible by 8")
-
-    imgs = np.ascontiguousarray(imgs, dtype = "u1")
-    out = np.empty((*imgs.shape[:-1], imgs.shape[-1]//8), dtype = "u1")
-
-    _lib.pack_bits(
-        c_size_t(imgs.size), _array_ptr(imgs), _array_ptr(out)
-    )
-
-    return out
-
 # Class to initialise and hold a KDTree lookup table for Haskell hologram
 # generation. We can then easily retrieve the Haskell coefficients for a target
 # z, or generate the associated macropixel representation.

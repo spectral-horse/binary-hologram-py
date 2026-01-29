@@ -144,13 +144,13 @@ class HaskellGenerator:
     # shifts.
     #
     #     template : 2D array of integer pixels each holding its group number
-    #     shifts : Sequence of 3 phase shifts as integer pixel offsets
+    #     shifts : Sequence of phase shifts as integer pixel offsets
     #     n : Macropixel size
     #
     # Returns a 3D array of shape (N, h, w) where N is the number of images in
     # the Hadamard sequence, and (h, w) is the shape of the template. N will be
-    # 4 times the number of sections in the template: 3 phase shifts and a
-    # blank, per Hadamard pattern.
+    # the number of sections in the template times the number of shifts. A shift
+    # may be -1 to produce a blank output.
     def hadamard_template(self, template, shifts):
         template = np.ascontiguousarray(template, dtype = "u2")
         shifts = np.ascontiguousarray(shifts, dtype = "i1")
@@ -255,6 +255,18 @@ class SuperpixelGenerator:
 
         return out.reshape(*zs_shape_original[:-1], *template.shape)
 
+    # Generate every Hadamard state of a series of groups as specified by the
+    # given template, using macropixels of the given size, with the given phase
+    # shifts.
+    #
+    #     template : 2D array of integer pixels each holding its group number
+    #     shifts : Sequence of phase shifts as integer pixel offsets
+    #     n : Macropixel size
+    #
+    # Returns a 3D array of shape (N, h, w) where N is the number of images in
+    # the Hadamard sequence, and (h, w) is the shape of the template. N will be
+    # the number of sections in the template times the number of shifts. A shift
+    # may be -1 to produce a blank output.
     def hadamard_template(self, template, shifts):
         template = np.ascontiguousarray(template, dtype = "u2")
         shifts = np.ascontiguousarray(shifts, dtype = "i1")

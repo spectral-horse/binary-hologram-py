@@ -21,16 +21,22 @@ except StopIteration:
 def _array_ptr(array):
     return c_void_p(array.__array_interface__["data"][0])
 
-# Create a simple template with the given number of sections by dividing the
-# image space into a rectangular grid. The division is done so that each section
-# is as square as possible, and n should be very factorisable to make this easy.
-#
-#     img_shape : Shape of the 2D image space as (height, width)
-#     n : Number of sections to create
-#
-# Returns a 2D array of shape (height, width) where each pixel holds its section
-# number as a uint16.
 def make_template_grid(img_shape, n):
+    """
+    Create a simple template with the given number of sections by dividing the
+    image space into a rectangular grid. The division is done so that each
+    section is as square as possible, and n should be very factorisable to make
+    this easy.
+
+    Args:
+        img_shape: Shape of the 2D image space as (height, width)
+        n: Number of sections to create
+    
+    Returns:
+        A 2D array of shape (height, width) where each pixel holds its section
+        number as a uint16.
+    """
+
     factors = [ f for f in range(1, int(np.sqrt(n))+1) if n%f == 0 ]
     factors += [ n//f for f in factors ]
     ratios = np.array(factors)**2/n

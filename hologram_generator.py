@@ -18,6 +18,20 @@ class HologramGenerator(ABC):
         pass
 
     @abstractmethod
+    def get_nearest(self, zs: ndarray) -> ndarray:
+        """
+        Find the nearest representable complex values to the requested ones.
+
+        Args:
+            zs: Target complex values, any-dimensional array
+
+        Returns:
+            Nearest complex values, same shape as the input array.
+        """
+        
+        pass
+
+    @abstractmethod
     def gen_from_template(self, template: ndarray, zs: ndarray) -> ndarray:
         """
         Generate holograms by filling in a template image from the given complex

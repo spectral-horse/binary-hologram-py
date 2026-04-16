@@ -54,3 +54,8 @@ def make_template_grid(img_shape, n):
 
 from .superpixel import SuperpixelGenerator
 from .haskell import HaskellGenerator
+
+
+
+__docformat__ = "google"
+__all__ = ["make_template_grid", "SuperpixelGenerator", "HaskellGenerator"]

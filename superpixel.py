@@ -7,10 +7,28 @@ from .hologram_generator import HologramGenerator
 
 
 class SuperpixelGenerator(HologramGenerator):
+    """
+    Superpixel hologram generator for the given order `n`. On creation, an
+    instance of this class is initialised with a k-d tree that provides
+    efficient lookup of the nearest available complex number a macropixel can
+    represent, given some requested one. The index of each complex value in the
+    tree encodes a macropixel pattern as its binary representation. Although
+    this provides excellent complex resolution, the number of patterns grows as
+    `2**(n*n)`. `n = 4` is recommended and initialises very fast. `n = 5` is
+    much slower to initialise and almost certainly not required.
+    """
+
     # Normalisation divisors for Superpixel constellations of allowed orders
     _scale_radii = {2: 1.27, 3: 2.59, 4: 4.61, 5: 7.17}
 
     def __init__(self, n):
+        """
+        Create a SuperpixelGenerator for the specified macropixel size.
+
+        Args:
+            n: Macropixel size
+        """
+
         if n not in self._scale_radii.keys():
             allowed = ", ".join(map(str, self._scale_radii.keys()))
 
@@ -23,18 +41,20 @@ class SuperpixelGenerator(HologramGenerator):
             c_size_t(n), c_double(1/self._scale_radii[n]), _array_ptr(zs)
         )
 
-        self.tree = KDTree(zs.view(("f8", 2)))
+        self._tree = KDTree(zs.view(("f8", 2)))
+
         self.n = n
+        """The order/size of macropixels"""
 
     @property
     def zs(self):
-        return self.tree.data.view("c16").ravel()
+        return self._tree.data.view("c16").ravel()
 
     def get_nearest(self, zs):
         if type(zs) != np.ndarray: zs = np.array(zs, dtype = "c16")
         elif zs.dtype != np.complex128: zs = zs.astype("c16")
 
-        dists, idcs = self.tree.query(zs.view(("f8", 2)))
+        dists, idcs = self._tree.query(zs.view(("f8", 2)))
 
         return self.zs[idcs].reshape(zs.shape)
 
@@ -43,11 +63,11 @@ class SuperpixelGenerator(HologramGenerator):
     #     zs : ND array of any shape
     #
     # Returns an array of integer pattern indices of the same shape as zs.
-    def get_pattern_idcs(self, zs):
+    def _get_pattern_idcs(self, zs):
         if type(zs) != np.ndarray: zs = np.array(zs, dtype = "c16")
         elif zs.dtype != np.complex128: zs = zs.astype("c16")
 
-        dists, idcs = self.tree.query(zs.ravel().view(("f8", 2)))
+        dists, idcs = self._tree.query(zs.ravel().view(("f8", 2)))
 
         return idcs.reshape(zs.shape)
 
@@ -56,11 +76,11 @@ class SuperpixelGenerator(HologramGenerator):
     #     zs: ND array of any shape (...)
     #
     # Returns an array of shape (..., n, n) containing the n by n macropixels.
-    def get_macropixel(self, zs):
+    def _get_macropixel(self, zs):
         if type(zs) != np.ndarray: zs = np.array(zs, dtype = "c16")
 
         n = self.n
-        pat_idcs = self.get_pattern_idcs(zs.ravel())
+        pat_idcs = self._get_pattern_idcs(zs.ravel())
         mp = np.arange(n*n).reshape(n, n).T
         mps = (pat_idcs[:, None, None] >> mp) & 1
 
@@ -73,7 +93,7 @@ class SuperpixelGenerator(HologramGenerator):
 
         zs = zs.reshape(-1, zs_shape_original[-1])
         template = np.ascontiguousarray(template, dtype = "u2")
-        pat_idcs = np.ascontiguousarray(self.get_pattern_idcs(zs), dtype = "u8")
+        pat_idcs = np.ascontiguousarray(self._get_pattern_idcs(zs), dtype = "u8")
         out = np.zeros((zs.shape[0], *template.shape), dtype = "u1")
 
         for pat_idcs_sub, out_sub in zip(pat_idcs, out):

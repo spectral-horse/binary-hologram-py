@@ -8,9 +8,8 @@ class HologramGenerator(ABC):
     @abstractmethod
     def zs(self) -> ndarray:
         """
-        Get all possible complex values a macropixel can encode for this
-        holographic scheme. These form some constellation lying on the complex
-        unit disc.
+        All possible complex values this holographic scheme can encode. These
+        form some constellation lying on the complex unit disc.
 
         Returns:
             A 1D array of complex values in no particular order.

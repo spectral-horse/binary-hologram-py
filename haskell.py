@@ -10,10 +10,27 @@ from .hologram_generator import HologramGenerator
 # generation. We can then easily retrieve the Haskell coefficients for a target
 # z, or generate the associated macropixel representation.
 class HaskellGenerator(HologramGenerator):
+    """
+    Haskell hologram generator for the given order `n`. On creation, an instance
+    of this class is initialised with a k-d tree that provides efficient lookup
+    of the nearest available complex number a macropixel can represent, given
+    some requested one. Each complex value in the tree is associated with
+    coefficients that represent how many pixels to make active in each column of
+    a macropixel. In this way, macropixels are filled in with patterns that
+    generate the requested complex values as closely as possible.
+    """
+
     # Normalisation divisors for Haskell constellations of allowed orders
     _scale_radii = {3: 2.8, 4: 4.5, 5: 7.9, 6: 10.7, 7: 15.5}
 
-    def __init__(self, n):
+    def __init__(self, n: int):
+        """
+        Create a HaskellGenerator for the specified macropixel size.
+
+        Args:
+            n: Macropixel size
+        """
+
         if n not in self._scale_radii.keys():
             allowed = ", ".join(map(str, self._scale_radii.keys()))
 
@@ -24,26 +41,28 @@ class HaskellGenerator(HologramGenerator):
         basis = np.exp(2j*np.pi*np.arange(n)/n)
         idcs = np.arange(n_points)
         
-        self.coeffs = ((np.tile(idcs[:, None], n)//units)%(n+1)).astype("u1")
+        self._coeffs = ((np.tile(idcs[:, None], n)//units)%(n+1)).astype("u1")
 
-        zs = (self.coeffs*basis).sum(axis = 1)
+        zs = (self._coeffs*basis).sum(axis = 1)
         zs /= self._scale_radii[n]
 
-        self.tree = KDTree(zs.astype("c16").view(("f8", 2)))
-
-    @property
-    def zs(self):
-        return self.tree.data.view("c16").ravel()
+        self._tree = KDTree(zs.astype("c16").view(("f8", 2)))
 
     @property
     def n(self):
-        return self.coeffs.shape[1]
+        """The order/size of macropixels"""
+
+        return self._coeffs.shape[1]
+
+    @property
+    def zs(self):
+        return self._tree.data.view("c16").ravel()
 
     def get_nearest(self, zs):
         if type(zs) != np.ndarray: zs = np.array(zs, dtype = "c16")
         elif zs.dtype != np.complex128: zs = zs.astype("c16")
 
-        dists, idcs = self.tree.query(zs.view(("f8", 2)))
+        dists, idcs = self._tree.query(zs.view(("f8", 2)))
 
         return self.zs[idcs].reshape(zs.shape)
 
@@ -53,18 +72,18 @@ class HaskellGenerator(HologramGenerator):
     #
     # Returns an array of integer coefficients of shape (..., n) where n is the
     # size of the macropixels for this generator.
-    def get_coeffs(self, zs):
+    def _get_coeffs(self, zs):
         if type(zs) != np.ndarray: zs = np.array(zs, dtype = "c16")
         elif zs.dtype != np.complex128: zs = zs.astype("c16")
 
-        dists, idcs = self.tree.query(zs.view(("f8", 2)))
+        dists, idcs = self._tree.query(zs.view(("f8", 2)))
 
-        return self.coeffs[idcs].reshape(*zs.shape, -1)
+        return self._coeffs[idcs].reshape(*zs.shape, -1)
 
-    def get_macropixel(self, zs):
+    def _get_macropixel(self, zs):
         if type(zs) != np.ndarray: zs = np.array(zs, dtype = "c16")
 
-        coeffs = self.get_coeffs(zs)
+        coeffs = self._get_coeffs(zs)
         row_idcs = np.tile(np.arange(self.n, dtype = "u1")[:, None], self.n)
 
         if coeffs.ndim == 2:
@@ -79,7 +98,7 @@ class HaskellGenerator(HologramGenerator):
 
         zs = zs.reshape(-1, zs_shape_original[-1])
         template = np.ascontiguousarray(template, dtype = "u2")
-        coeffs = np.ascontiguousarray(self.get_coeffs(zs), dtype = "u1")
+        coeffs = np.ascontiguousarray(self._get_coeffs(zs), dtype = "u1")
         out = np.zeros((zs.shape[0], *template.shape), dtype = "u1")
 
         for coeffs_sub, out_sub in zip(coeffs, out):

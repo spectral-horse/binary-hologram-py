@@ -2,13 +2,14 @@ import numpy as np
 from ctypes import c_size_t
 from scipy.spatial import KDTree
 from . import _array_ptr, _lib
+from .hologram_generator import HologramGenerator
 
 
 
 # Class to initialise and hold a KDTree lookup table for Haskell hologram
 # generation. We can then easily retrieve the Haskell coefficients for a target
 # z, or generate the associated macropixel representation.
-class HaskellGenerator:
+class HaskellGenerator(HologramGenerator):
     # Normalisation divisors for Haskell constellations of allowed orders
     _scale_radii = {3: 2.8, 4: 4.5, 5: 7.9, 6: 10.7, 7: 15.5}
 
@@ -71,14 +72,6 @@ class HaskellGenerator:
         else:
             return (row_idcs < coeffs).astype("u1")
 
-    # Generate holograms by filling in a template image from the given complex
-    # values. Each set of complex values should have the same length as the
-    # number of sections in the template.
-    #
-    #     template : 2D template image of shape (h, w) with s sections
-    #     zs : ND array of shape (..., s)
-    #
-    # Returns an array of binary images of shape (..., h, w).
     def gen_from_template(self, template, zs):
         if template.ndim != 2: raise ValueError("template must be 2D")
 
@@ -99,18 +92,6 @@ class HaskellGenerator:
 
         return out.reshape(*zs_shape_original[:-1], *template.shape)
 
-    # Generate every Hadamard state of a series of groups as specified by the
-    # given template, using macropixels of the given size, with the given phase
-    # shifts.
-    #
-    #     template : 2D array of integer pixels each holding its group number
-    #     shifts : Sequence of phase shifts as integer pixel offsets
-    #     n : Macropixel size
-    #
-    # Returns a 3D array of shape (N, h, w) where N is the number of images in
-    # the Hadamard sequence, and (h, w) is the shape of the template. N will be
-    # the number of sections in the template times the number of shifts. A shift
-    # may be -1 to produce a blank output.
     def hadamard_template(self, template, shifts):
         template = np.ascontiguousarray(template, dtype = "u2")
         shifts = np.ascontiguousarray(shifts, dtype = "i1")

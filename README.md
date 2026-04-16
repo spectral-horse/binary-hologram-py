@@ -30,7 +30,7 @@ template = bholo.make_template_grid(image_shape, number_of_complex_values)
 holo_img = hologen.gen_from_template(template, complex_values)
 ```
 
-Applied to a phase vortex, we obtain results like this:
+Applied to a phase vortex (see examples folder), we obtain results like this:
 
 <img src="images/vortex.png" width="50%" align="center"/>
 

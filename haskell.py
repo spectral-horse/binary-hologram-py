@@ -48,11 +48,12 @@ class HaskellGenerator(HologramGenerator):
 
         self._tree = KDTree(zs.astype("c16").view(("f8", 2)))
 
-    @property
-    def n(self):
+        self.n = n
         """The order/size of macropixels"""
 
-        return self._coeffs.shape[1]
+    @property
+    def center_frequency(self):
+        return np.array([-1/self.n, 0])
 
     @property
     def zs(self):

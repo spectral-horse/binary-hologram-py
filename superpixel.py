@@ -47,6 +47,10 @@ class SuperpixelGenerator(HologramGenerator):
         """The order/size of macropixels"""
 
     @property
+    def center_frequency(self):
+        return np.array([-1/self.n, -1/self.n**2])
+
+    @property
     def zs(self):
         return self._tree.data.view("c16").ravel()
 

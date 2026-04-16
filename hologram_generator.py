@@ -17,6 +17,16 @@ class HologramGenerator(ABC):
 
         pass
 
+    @property
+    @abstractmethod
+    def center_frequency(self) -> ndarray:
+        """
+        The central frequency vector [fx, fy] in Fourier space of the generated
+        holograms.
+        """
+
+        pass
+
     @abstractmethod
     def get_nearest(self, zs: ndarray) -> ndarray:
         """
